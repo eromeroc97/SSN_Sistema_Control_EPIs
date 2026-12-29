@@ -1,0 +1,31 @@
+# Cámaras simuladas: cada minuto envían una foto por zona al gateway
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: epis-camaras
+spec:
+  schedule: "*/1 * * * *"
+  concurrencyPolicy: Forbid          # no lanza otra ronda si la anterior no ha acabado
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 50
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: camaras
+              image: epis-camaras:1.0
+              imagePullPolicy: IfNotPresent
+              envFrom:
+                - configMapRef:
+                    name: epis-config
+              resources:
+                requests:
+                  cpu: 20m
+                  memory: 32Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi

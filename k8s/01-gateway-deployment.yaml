@@ -1,0 +1,74 @@
+# Gateway de obra: 3 réplicas para alta disponibilidad.
+# Si un pod muere, Kubernetes lo recrea y el Service reparte a los que quedan.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: epis-gateway
+  labels:
+    app: epis-gateway
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: epis-gateway
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1          # crea 1 pod nuevo antes de quitar uno viejo
+      maxUnavailable: 0    # nunca baja de 3 pods listos -> actualización sin cortes
+  template:
+    metadata:
+      labels:
+        app: epis-gateway
+    spec:
+      # Si hubiera varios nodos (p. ej. EKS), intenta poner cada réplica en uno distinto
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app: epis-gateway
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: gateway
+          image: epis-gateway:1.0
+          imagePullPolicy: IfNotPresent   # la imagen se construye dentro de minikube
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: epis-config
+            - secretRef:
+                name: aws-credentials
+                optional: true     # en modo prueba no hace falta
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
+          # ¿Está vivo el proceso? Si no responde, se reinicia el contenedor
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            failureThreshold: 3
+          # ¿Puede trabajar (llega a S3)? Si no, deja de recibir tráfico
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 15
+            failureThreshold: 2
+          # Da tiempo al Service a dejar de enviarle peticiones antes de apagarlo
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]

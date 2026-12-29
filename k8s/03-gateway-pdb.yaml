@@ -1,0 +1,10 @@
+# Garantiza que, en tareas de mantenimiento, siempre queden al menos 2 gateways funcionando
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: epis-gateway-pdb
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: epis-gateway
