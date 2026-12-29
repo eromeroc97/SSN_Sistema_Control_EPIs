@@ -1,0 +1,14 @@
+# Punto de entrada único al gateway: reparte las fotos entre las 3 réplicas.
+# Dentro del clúster: http://epis-gateway   Desde fuera: minikube service epis-gateway
+apiVersion: v1
+kind: Service
+metadata:
+  name: epis-gateway
+spec:
+  type: NodePort
+  selector:
+    app: epis-gateway
+  ports:
+    - port: 80
+      targetPort: 8080
+      nodePort: 30080
