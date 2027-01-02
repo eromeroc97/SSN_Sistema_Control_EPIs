@@ -1,0 +1,5 @@
+{
+  "andamios": ["HEAD_COVER", "HAND_COVER"],
+  "corte": ["HEAD_COVER", "HAND_COVER", "FACE_COVER"],
+  "almacen": ["HEAD_COVER"]
+}
